@@ -2,6 +2,7 @@ import argparse
 import glob
 import json
 import os
+import sys
 
 import numpy as np
 
@@ -10,6 +11,11 @@ def is_valid_number(value):
     if isinstance(value, (int, float)):
         return np.isfinite(value)
     return False
+
+
+def mean_or_na(values):
+    valid = [value for value in values if is_valid_number(value)]
+    return np.mean(valid) if valid else "N/A"
 
 
 def aggregate_statistics(folder_path, total_chunks):
@@ -31,7 +37,7 @@ def aggregate_statistics(folder_path, total_chunks):
         pattern = os.path.join(folder_path, f"*_{total_chunks}-{id}.json")
         file_list = glob.glob(pattern)
         if len(file_list) != 1:
-            print(f"Missing {total_chunks}-{id}.json")
+            print(f"Expected one *_{total_chunks}-{id}.json, found {len(file_list)}", file=sys.stderr)
             continue
         file_path = file_list[0]
 
@@ -61,12 +67,12 @@ def aggregate_statistics(folder_path, total_chunks):
     # Calculate statistics
     stats = {
         "mean_distance_to_goal": np.mean(distances_to_goal) if distances_to_goal else "N/A",
-        "mean_success": np.mean(successes),
+        "mean_success": mean_or_na(successes),
         "mean_spl": np.mean(spls) if spls else "N/A",
-        "mean_ndtw": np.mean(ndtws),
-        "mean_path_length": np.mean(path_lengths),
-        "mean_oracle_success": np.mean(oracle_successes),
-        "mean_steps_taken": np.mean(steps_taken),
+        "mean_ndtw": mean_or_na(ndtws),
+        "mean_path_length": mean_or_na(path_lengths),
+        "mean_oracle_success": mean_or_na(oracle_successes),
+        "mean_steps_taken": mean_or_na(steps_taken),
         "total_episodes": total_episodes,
         "invalid_spls": invalid_spls,
         "invalid_distances": invalid_distances,
